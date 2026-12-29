@@ -27,8 +27,9 @@ jobs:
         run: |
           mkdir -p oci-tmp rootfs
           tar -xf "oci-${{ matrix.arch }}.tar" -C oci-tmp
-          LAYER=$(find oci-tmp/blobs/sha256 -type f -size +1M | head -n 1)
-          tar -xzf "$LAYER" -C rootfs
+          for layer in oci-tmp/*.tar.gz; do
+            tar -xzf "$layer" -C rootfs
+          done
           tar -czf "neutrino-cli-${{ matrix.arch }}.tar.gz" -C rootfs .
           sha256sum "neutrino-cli-${{ matrix.arch }}.tar.gz" > "neutrino-cli-${{ matrix.arch }}.tar.gz.sha256"
 
