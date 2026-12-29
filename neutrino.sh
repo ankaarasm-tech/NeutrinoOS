@@ -1,0 +1,5 @@
+DISTRO_NAME="Neutrino OS"
+TARBALL_URL['aarch64']="https://github.com"
+TARBALL_SHA256['aarch64']="<PASTE_AARCH64_SHA256_HERE>"
+TARBALL_URL['x86_64']="https://github.com"
+TARBALL_SHA256['x86_64']="<PASTE_X86_64_SHA256_HERE>"
