@@ -17,14 +17,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: chainguard-dev/setup-apko@v1
-
-      - name: Build rootfs tarball
+      - name: Build OCI image with apko
         run: |
-          apko build apko.yaml "${{ matrix.arch }}" "neutrino-cli-${{ matrix.arch }}.tar.gz"
+          docker run --rm -v "$PWD":/work -w /work cgr.dev/chainguard/apko \
+            build apko.yaml "neutrino:${{ matrix.arch }}" "oci-${{ matrix.arch }}.tar" \
+            --arch "${{ matrix.arch }}"
 
-      - name: Generate checksum
+      - name: Extract clean rootfs tarball
         run: |
+          mkdir -p oci-tmp rootfs
+          tar -xf "oci-${{ matrix.arch }}.tar" -C oci-tmp
+          LAYER=$(find oci-tmp/blobs/sha256 -type f -size +1M | head -n 1)
+          tar -xzf "$LAYER" -C rootfs
+          tar -czf "neutrino-cli-${{ matrix.arch }}.tar.gz" -C rootfs .
           sha256sum "neutrino-cli-${{ matrix.arch }}.tar.gz" > "neutrino-cli-${{ matrix.arch }}.tar.gz.sha256"
 
       - uses: actions/upload-artifact@v4
