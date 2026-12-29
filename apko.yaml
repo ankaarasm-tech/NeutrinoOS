@@ -1,0 +1,47 @@
+contents:
+  repositories:
+    - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+    - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+  packages:
+    - alpine-baselayout
+    - alpine-keys
+    - apk-tools
+    - busybox
+    - ca-certificates-bundle
+    - fish
+    - bubblewrap
+    - llama.cpp
+    - curl
+    - git
+
+accounts:
+  groups:
+    - groupname: neutrino
+      gid: 1000
+  users:
+    - username: neutrino
+      uid: 1000
+      gid: 1000
+      shell: /usr/bin/fish
+      homedir: /home/neutrino
+  run-as: neutrino
+
+environment:
+  PATH: /usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin:/bin
+  SHELL: /usr/bin/fish
+  HOME: /home/neutrino
+
+paths:
+  - path: /home/neutrino
+    type: directory
+    uid: 1000
+    gid: 1000
+    permissions: 0o755
+
+entrypoint:
+  command: /usr/bin/fish -l
+
+archs:
+  - aarch64
+  - x86_64
+  
