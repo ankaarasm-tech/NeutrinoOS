@@ -20,12 +20,9 @@ jobs:
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
-      - name: Install apko
-        uses: chainguard-dev/setup-apko@v1
-
       - name: Build OCI image with apko
         run: |
-          apko build apko.yaml "neutrino-cli:latest" "oci-${{ matrix.arch }}.tar" --arch "${{ matrix.arch }}"
+          docker run --rm -v "$PWD:/work" -w /work cgr.dev/chainguard/apko build apko.yaml "neutrino-cli:latest" "oci-${{ matrix.arch }}.tar" --arch "${{ matrix.arch }}"
 
       - name: Unpack OCI, inject glibc layer, and package rootfs
         run: |
