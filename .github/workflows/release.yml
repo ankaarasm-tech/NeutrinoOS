@@ -6,9 +6,6 @@ on:
     tags:
       - "v*"
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,28 +14,70 @@ jobs:
       matrix:
         arch: [aarch64, x86_64]
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Install apko
+        uses: chainguard-dev/setup-apko@v1
 
       - name: Build OCI image with apko
         run: |
-          docker run --rm -v "$PWD":/work -w /work cgr.dev/chainguard/apko \
-            build apko.yaml "neutrino:${{ matrix.arch }}" "oci-${{ matrix.arch }}.tar" \
-            --arch "${{ matrix.arch }}"
+          apko build apko.yaml "neutrino-cli:latest" "oci-${{ matrix.arch }}.tar" --arch "${{ matrix.arch }}"
 
-      - name: Extract clean rootfs tarball
+      - name: Unpack OCI, inject glibc layer, and package rootfs
         run: |
+          set -e
+          ARCH="${{ matrix.arch }}"
+
+          if [ "$ARCH" = "aarch64" ]; then
+            DEB_ARCH="arm64"
+            LD_SO="ld-linux-aarch64.so.1"
+            LIB_TRIPLET="aarch64-linux-gnu"
+          else
+            DEB_ARCH="amd64"
+            LD_SO="ld-linux-x86-64.so.2"
+            LIB_TRIPLET="x86_64-linux-gnu"
+          fi
+
           mkdir -p oci-tmp rootfs
-          tar -xf "oci-${{ matrix.arch }}.tar" -C oci-tmp
+          tar -xf "oci-${ARCH}.tar" -C oci-tmp
           for layer in oci-tmp/*.tar.gz; do
             sudo tar -xzf "$layer" -C rootfs
           done
-          sudo tar -czf "neutrino-cli-${{ matrix.arch }}.tar.gz" -C rootfs .
-          sudo chown "$USER:$USER" "neutrino-cli-${{ matrix.arch }}.tar.gz"
-          sha256sum "neutrino-cli-${{ matrix.arch }}.tar.gz" > "neutrino-cli-${{ matrix.arch }}.tar.gz.sha256"
 
-      - uses: actions/upload-artifact@v4
+          # Inject Debian slim glibc libraries into /opt/glibc
+          sudo docker run --rm --platform "linux/${DEB_ARCH}" -v "$PWD/rootfs:/out" debian:bookworm-slim sh -c "
+            mkdir -p /out/opt/glibc/lib /out/opt/glibc/usr/lib /out/usr/local/bin
+            cp -a /lib/${LIB_TRIPLET}/* /out/opt/glibc/lib/ 2>/dev/null || true
+            cp -a /usr/lib/${LIB_TRIPLET}/libstdc++.so* /usr/lib/${LIB_TRIPLET}/libgcc_s.so* /out/opt/glibc/usr/lib/ 2>/dev/null || true
+            ln -sf /opt/glibc/lib/${LD_SO} /out/opt/glibc/ld-linux.so
+          "
+
+          # Create the gexec wrapper inside rootfs
+          sudo tee rootfs/usr/local/bin/gexec > /dev/null << 'EOF'
+          #!/bin/sh
+          if [ $# -eq 0 ]; then
+            echo "Usage: gexec <glibc-binary> [args...]"
+            exit 1
+          fi
+          TARGET="$(command -v "$1" || echo "$1")"
+          shift
+          exec /opt/glibc/ld-linux.so --library-path /opt/glibc/lib:/opt/glibc/usr/lib "$TARGET" "$@"
+          EOF
+          sudo chmod +x rootfs/usr/local/bin/gexec
+
+          # Package rootfs and generate checksum
+          sudo tar -czf "neutrino-cli-${ARCH}.tar.gz" -C rootfs .
+          sudo chown "$USER:$USER" "neutrino-cli-${ARCH}.tar.gz"
+          sha256sum "neutrino-cli-${ARCH}.tar.gz" > "neutrino-cli-${ARCH}.tar.gz.sha256"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: rootfs-${{ matrix.arch }}
+          name: neutrino-cli-${{ matrix.arch }}
           path: |
             neutrino-cli-${{ matrix.arch }}.tar.gz
             neutrino-cli-${{ matrix.arch }}.tar.gz.sha256
@@ -47,18 +86,17 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          path: dist
+          merge-multiple: true
 
-      - name: Collect release assets
-        run: |
-          mkdir -p dist
-          find artifacts -type f -exec cp {} dist/ \;
-
-      - uses: softprops/action-gh-release@v2
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          generate_release_notes: true
           
