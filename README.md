@@ -1,4 +1,4 @@
-# Neutrino OS (`v0.1.3`)
+# Neutrino OS (`v0.1.4`)
 
 An ultra-lightweight, declarative Alpine Linux CLI distribution built with `apko` for `aarch64` and `x86_64`, shipping with `fish`, `llama.cpp`, and `bubblewrap` (`bwrap`).
 
