@@ -1,3 +1,36 @@
+![Neutrino OS Banner](neutrinobanner.jpg)
+
+# Neutrino OS (`v0.1.5`)
+
+**Neutrino OS** is an ultra-lightweight, reproducible Linux userland distribution built declaratively on Alpine Linux (`musl` + BusyBox) using [`apko`](https://github.com). Designed for both ARM64 (`aarch64`) and AMD64 (`x86_64`), it combines the speed and tiny footprint of Alpine with a modern interactive shell, local AI inference tools, and seamless `glibc` binary compatibility.
+
+<p align="center">
+  <img src="neofetch.png" alt="Neutrino OS Neofetch" width="650">
+</p>
+
+## Why Neutrino OS?
+
+Most minimal Linux distributions force a trade-off between tiny image sizes and software compatibility. Neutrino OS bridges that gap out of the box:
+
+* **Declarative & Reproducible (`apko`):** Built directly from `apko.yaml` via GitHub Actions—no opaque build scripts or manual rootfs mutations.
+* **Fast, Modern Shell (`fish`):** Pre-configured with `fish` as the default interactive shell for instant syntax highlighting and autosuggestions without heavy dotfiles.
+* **Local AI Ready (`llama.cpp`):** Ships with `llama.cpp` pre-installed (without bloated bundled weights) so you can run local LLM inference immediately on mobile or desktop hardware.
+* **Built-in `glibc` Compatibility (`/opt/glibc` + `gexec`):** Run standard Debian/Ubuntu `glibc`-linked binaries on a `musl` system without heavy containers or `gcompat` headaches—just prefix any `glibc` binary with `gexec`.
+* **Zero Bloat:** No Python runtime or unnecessary background daemons baked into the base image, keeping storage and RAM usage minimal.
+
+## What's Included
+
+| Component | Details |
+| :--- | :--- |
+| **Base System** | Alpine Linux (`musl` libc, BusyBox, `apk` package manager) |
+| **Architectures** | `aarch64` (ARM64) & `x86_64` (AMD64) |
+| **Default Shell** | `fish` (`/usr/bin/fish`) |
+| **Local AI** | `llama.cpp` (bring your own `.gguf` model weights) |
+| **Compatibility Layer** | Debian `glibc` runtime in `/opt/glibc` + `/usr/local/bin/gexec` wrapper |
+| **Core Utilities** | `bubblewrap` (`bwrap`), `curl`, `git` |
+
+---
+
 # Installing Neutrino OS (`v0.1.5`)
 
 Neutrino OS is a lightweight Alpine-based (`musl`) distribution built with `apko`, preloaded with `fish`, `llama.cpp`, and a built-in Debian `glibc` compatibility layer (`/opt/glibc` + `gexec`).
